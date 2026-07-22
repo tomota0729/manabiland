@@ -154,6 +154,18 @@
     .card-kanji  .card-icon { background: rgba(255,215,0,0.15); }
     .card-taisho .card-icon { background: rgba(255,255,255,0.2); }
 
+    /* かきじゅん */
+    .card-kakijun {
+      background: linear-gradient(135deg, #ff9a56 0%, #ff6a88 100%);
+    }
+    .card-kakijun::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.18) 0%, transparent 60%);
+    }
+    .card-kakijun .card-icon { background: rgba(255,255,255,0.2); }
+    .card-kakijun .card-tag { color: rgba(255,255,255,0.75); }
+
     /* たいしょうパズル */
     .card-taisho {
       background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
@@ -261,6 +273,19 @@
           <div class="card-tag">KANJI GAME</div>
           <div class="card-title">かんじ<br>モンスター</div>
           <div class="card-desc">かんじをかいて<br>モンスターをゲット！</div>
+        </div>
+        <div class="card-arrow">▶</div>
+      </div>
+      <div class="new-badge">NEW</div>
+    </a>
+
+    <a class="game-card card-kakijun" href="kakijun/index.html">
+      <div class="card-inner">
+        <div class="card-icon">🖌️</div>
+        <div class="card-text">
+          <div class="card-tag">KANJI GAME</div>
+          <div class="card-title">かきじゅん<br>れんしゅう</div>
+          <div class="card-desc">がくねんべつに かんじの<br>かきじゅんを なぞっておぼえよう！</div>
         </div>
         <div class="card-arrow">▶</div>
       </div>
