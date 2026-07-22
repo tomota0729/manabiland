@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f3460">
+<title>かきじゅん れんしゅう（プロトタイプ）</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; overflow:hidden; overscroll-behavior:none; }
+  body {
+    background:#1a1a2e;
+    font-family:'Hiragino Maru Gothic Pro','Hiragino Kaku Gothic ProN','BIZ UDPGothic',sans-serif;
+    display:flex; flex-direction:column; align-items:center;
+    min-height:100vh; min-height:-webkit-fill-available;
+  }
+  #app { width:100%; max-width:480px; height:100%; height:-webkit-fill-available; position:relative; overflow:hidden; }
+  .screen { position:absolute; inset:0; display:none; flex-direction:column; overflow:hidden; }
+  .screen.active { display:flex; }
+
+  .menu-back { position:fixed; top:env(safe-area-inset-top,10px); left:12px; z-index:999;
+    background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.25); color:#fff;
+    font-size:13px; font-weight:700; padding:6px 12px; border-radius:20px; text-decoration:none;
+    backdrop-filter:blur(8px); }
+  .proto-tag { position:fixed; top:env(safe-area-inset-top,10px); right:12px; z-index:999;
+    background:rgba(245,87,108,.9); color:#fff; font-size:10px; font-weight:800;
+    padding:5px 10px; border-radius:20px; letter-spacing:.5px; }
+
+  /* ── 学年選択 ── */
+  #screen-grade { background:linear-gradient(160deg,#0f3460,#16213e,#1a1a2e); }
+  .g-head { padding:max(env(safe-area-inset-top,0px),64px) 20px 8px; text-align:center; }
+  .g-head h1 { color:#fff; font-size:clamp(24px,7vw,32px); font-weight:900; }
+  .g-head h1 span { color:#ffd700; }
+  .g-head p { color:rgba(255,255,255,.55); font-size:13px; margin-top:6px; }
+  .grade-grid { flex:1; overflow-y:auto; padding:18px 20px 30px; display:grid;
+    grid-template-columns:1fr 1fr; gap:14px; align-content:start; }
+  .grade-card { border-radius:22px; padding:22px 16px; cursor:pointer; position:relative;
+    display:flex; flex-direction:column; align-items:center; gap:6px; border:none; color:#fff;
+    box-shadow:0 8px 24px rgba(0,0,0,.35); transition:transform .15s; }
+  .grade-card:active { transform:scale(.96); }
+  .grade-card .num { font-size:clamp(34px,10vw,44px); font-weight:900; line-height:1; }
+  .grade-card .lbl { font-size:14px; font-weight:700; }
+  .grade-card .cnt { font-size:11px; opacity:.8; }
+  .grade-card.soon { opacity:.5; }
+  .grade-card.soon::after { content:'じゅんび中'; position:absolute; top:8px; right:8px;
+    font-size:9px; background:rgba(0,0,0,.3); padding:2px 7px; border-radius:8px; }
+
+  /* ── 一覧 ── */
+  #screen-list { background:linear-gradient(160deg,#fff9f0,#fff0e0); }
+  .l-head { padding:max(env(safe-area-inset-top,0px),64px) 16px 10px; display:flex; align-items:center; gap:10px; }
+  .back-btn { width:38px; height:38px; border-radius:50%; background:rgba(0,0,0,.06); border:none;
+    font-size:17px; cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .l-title { flex:1; font-size:clamp(16px,5vw,19px); font-weight:900; color:#333; }
+  .mode-toggle { display:flex; background:#eee; border-radius:14px; padding:3px; }
+  .mode-toggle button { border:none; background:transparent; font-size:12px; font-weight:800;
+    padding:7px 12px; border-radius:11px; cursor:pointer; color:#888; }
+  .mode-toggle button.on { background:#fff; color:#667eea; box-shadow:0 2px 6px rgba(0,0,0,.12); }
+  .mode-note { padding:0 18px 6px; font-size:11px; color:#b08; font-weight:700; }
+  #screen-list.test-mode .mode-note { color:#c0392b; }
+  .list-grid { flex:1; overflow-y:auto; padding:6px 16px 24px; display:grid;
+    grid-template-columns:repeat(4,1fr); gap:12px; align-content:start; }
+  .k-chip { background:#fff; border-radius:16px; aspect-ratio:1; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; cursor:pointer; border:2px solid transparent;
+    box-shadow:0 4px 14px rgba(0,0,0,.07); transition:transform .15s; position:relative; }
+  .k-chip:active { transform:scale(.94); }
+  .k-chip .kc { font-size:clamp(26px,8vw,34px); font-weight:900; color:#1a1a2e; line-height:1; }
+  .k-chip .kk { font-size:9px; color:#999; margin-top:3px; }
+  .k-chip.clear { border-color:#4ade80; background:#f2fdf5; }
+  .k-chip .star { position:absolute; top:4px; right:6px; font-size:12px; }
+
+  /* ── 書き取り ── */
+  #screen-write { background:linear-gradient(160deg,#fff9f0,#fff0e0); }
+  .w-head { padding:max(env(safe-area-inset-top,0px),64px) 16px 8px; display:flex; align-items:center; gap:10px; }
+  .w-title { flex:1; font-size:15px; font-weight:900; color:#333; }
+  .w-mode-badge { font-size:11px; font-weight:800; padding:4px 10px; border-radius:12px; }
+  .w-mode-badge.practice { background:#e8ecff; color:#667eea; }
+  .w-mode-badge.test { background:#ffe6e6; color:#c0392b; }
+  .w-stage { flex:1; display:flex; flex-direction:column; align-items:center; padding:6px 18px; gap:12px; overflow-y:auto; }
+  .info-card { width:100%; background:#fff; border-radius:18px; padding:12px 16px;
+    box-shadow:0 4px 18px rgba(0,0,0,.08); display:flex; align-items:center; gap:14px; }
+  .info-k { font-size:clamp(42px,13vw,56px); font-weight:900; color:#1a1a2e; line-height:1; }
+  .info-meta { flex:1; min-width:0; }
+  .info-row { font-size:clamp(11px,3vw,13px); margin-bottom:2px; }
+  .info-row b { color:#667eea; }
+  .info-on { color:#333; } .info-kun { color:#333; }
+  .info-mean { font-size:clamp(13px,3.6vw,15px); font-weight:800; color:#333; margin-top:2px; }
+  .info-kaku { font-size:10px; color:#999; background:#f0f0f0; padding:2px 8px; border-radius:10px; display:inline-block; margin-top:4px; }
+  .audio-btn { width:42px; height:42px; border-radius:50%; background:linear-gradient(135deg,#667eea,#764ba2);
+    border:none; font-size:18px; cursor:pointer; display:flex; align-items:center; justify-content:center;
+    box-shadow:0 4px 12px rgba(102,126,234,.4); flex-shrink:0; }
+
+  .canvas-wrap { position:relative; width:min(300px,calc(100vw - 44px)); height:min(300px,calc(100vw - 44px)); }
+  .cv-bg { position:absolute; inset:0; background:#fff; border-radius:22px; border:3px solid #f0e6ff; box-shadow:0 8px 26px rgba(0,0,0,.1); }
+  .cv-svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+  #ink { position:absolute; inset:0; width:100%; height:100%; border-radius:22px; touch-action:none; }
+  .guide-line { stroke:#d9ccff; stroke-width:7; stroke-linecap:round; stroke-linejoin:round; fill:none; }
+  .cur-line { stroke:#667eea; stroke-width:7; stroke-linecap:round; stroke-linejoin:round; fill:none; }
+  .cur-dot { fill:#ff8c00; }
+  .num-badge { fill:#667eea; font-size:9px; font-weight:800; }
+  .num-badge.cur { fill:#ff8c00; }
+  .cross { stroke:#f0e6ff; stroke-width:.8; stroke-dasharray:3; }
+
+  .stroke-dots { display:flex; gap:6px; }
+  .sd { width:9px; height:9px; border-radius:50%; background:#ddd; }
+  .sd.done { background:#4ade80; } .sd.cur { background:#667eea; }
+  .hint-text { font-size:13px; font-weight:800; color:#667eea; min-height:20px; text-align:center; }
+  #screen-write.shake .canvas-wrap { animation:shake .3s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+  .w-actions { width:100%; display:flex; gap:10px; padding-bottom:8px; }
+  .btn-ghost { flex:0 0 52px; height:48px; border-radius:14px; background:#fff; border:2px solid #eee;
+    font-size:18px; cursor:pointer; }
+  .btn-main { flex:1; height:48px; border-radius:14px; border:none; color:#fff; font-size:15px; font-weight:800;
+    background:linear-gradient(135deg,#667eea,#764ba2); cursor:pointer; box-shadow:0 6px 18px rgba(102,126,234,.4); }
+
+  /* ── 結果 ── */
+  #screen-result { background:linear-gradient(160deg,#0f3460,#16213e,#1a1a2e); }
+  .r-content { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; padding:20px; }
+  .r-badge { font-size:clamp(64px,20vw,88px); animation:pop .5s cubic-bezier(.175,.885,.32,1.275); }
+  @keyframes pop { 0%{transform:scale(0) rotate(-20deg)} 100%{transform:scale(1)} }
+  .r-score { font-size:clamp(40px,12vw,56px); font-weight:900; color:#ffd700; }
+  .r-stars { font-size:28px; letter-spacing:6px; }
+  .r-text { text-align:center; color:#fff; }
+  .r-text h2 { font-size:clamp(22px,6vw,28px); font-weight:900; margin-bottom:6px; }
+  .r-text p { color:rgba(255,255,255,.7); font-size:13px; line-height:1.5; }
+  .r-actions { width:100%; display:flex; flex-direction:column; gap:10px; padding:0 20px calc(20px + env(safe-area-inset-bottom,0px)); }
+  .btn-next { width:100%; padding:16px; border-radius:18px; border:none; color:#fff; font-size:17px; font-weight:900;
+    background:linear-gradient(135deg,#ffd700,#ff8c00); cursor:pointer; box-shadow:0 8px 24px rgba(255,140,0,.4); }
+  .btn-back2 { width:100%; padding:14px; border-radius:18px; background:rgba(255,255,255,.1);
+    border:1px solid rgba(255,255,255,.2); color:#fff; font-size:15px; font-weight:700; cursor:pointer; }
+  .particles { position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:5; }
+  .particle { position:absolute; border-radius:50%; animation:fall 2s ease-in forwards; }
+  @keyframes fall { 0%{transform:translateY(-20px) rotate(0); opacity:1} 100%{transform:translateY(110vh) rotate(720deg); opacity:0} }
+  ::-webkit-scrollbar { display:none; }
+</style>
+</head>
+<body>
+<a class="menu-back" href="../index.html">← メニュー</a>
+<span class="proto-tag">PROTO</span>
+
+<div id="app">
+
+  <!-- 学年選択 -->
+  <div id="screen-grade" class="screen active">
+    <div class="g-head">
+      <h1>かき<span>じゅん</span></h1>
+      <p>がくねんを えらんでね</p>
+    </div>
+    <div class="grade-grid" id="grade-grid"></div>
+  </div>
+
+  <!-- 漢字一覧 -->
+  <div id="screen-list" class="screen">
+    <div class="l-head">
+      <button class="back-btn" onclick="showScreen('screen-grade')">←</button>
+      <div class="l-title" id="list-title">1年生のかんじ</div>
+      <div class="mode-toggle">
+        <button id="mode-practice" class="on" onclick="setMode('practice')">れんしゅう</button>
+        <button id="mode-test" onclick="setMode('test')">ほんばん</button>
+      </div>
+    </div>
+    <div class="mode-note" id="mode-note">✏️ れんしゅう：おてほんと ばんごうを みながら なぞろう</div>
+    <div class="list-grid" id="list-grid"></div>
+  </div>
+
+  <!-- 書き取り -->
+  <div id="screen-write" class="screen">
+    <div class="w-head">
+      <button class="back-btn" onclick="showScreen('screen-list')">←</button>
+      <div class="w-title">かいてみよう</div>
+      <span class="w-mode-badge practice" id="w-mode-badge">れんしゅう</span>
+    </div>
+    <div class="w-stage">
+      <div class="info-card">
+        <div class="info-k" id="info-k">木</div>
+        <div class="info-meta">
+          <div class="info-row info-on"><b>音</b> <span id="info-on">モク・ボク</span></div>
+          <div class="info-row info-kun"><b>訓</b> <span id="info-kun">き・こ</span></div>
+          <div class="info-mean" id="info-mean">き</div>
+          <div class="info-kaku" id="info-kaku">4かく</div>
+        </div>
+        <button class="audio-btn" onclick="speakKanji()">🔊</button>
+      </div>
+
+      <div class="canvas-wrap">
+        <div class="cv-bg"></div>
+        <svg class="cv-svg" id="grid-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+          <line class="cross" x1="50" y1="4" x2="50" y2="96"/>
+          <line class="cross" x1="4" y1="50" x2="96" y2="50"/>
+        </svg>
+        <svg class="cv-svg" id="guide-svg" viewBox="0 0 100 100"></svg>
+        <canvas id="ink"></canvas>
+      </div>
+
+      <div class="stroke-dots" id="stroke-dots"></div>
+      <div class="hint-text" id="hint-text"></div>
+
+      <div class="w-actions">
+        <button class="btn-ghost" onclick="resetWriter()">🗑️</button>
+        <button class="btn-main" id="show-btn" onclick="replayGuide()">👀 おてほんを みる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 結果 -->
+  <div id="screen-result" class="screen">
+    <div class="particles" id="particles"></div>
+    <div class="r-content">
+      <div class="r-badge" id="r-badge">⭐</div>
+      <div class="r-stars" id="r-stars">★★★</div>
+      <div class="r-score" id="r-score">100てん</div>
+      <div class="r-text">
+        <h2 id="r-title">やったー！</h2>
+        <p id="r-sub">ぜんぶ かけたね！</p>
+      </div>
+    </div>
+    <div class="r-actions">
+      <button class="btn-next" onclick="nextKanji()">つぎのかんじ ▶</button>
+      <button class="btn-back2" onclick="showScreen('screen-list')">📋 いちらんへ もどる</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* =========================================================
+   書き順プロトタイプ
+   ※ 本番は KanjiVG のパスを使う。ここでは小1の8字を
+      簡易ストローク（0-100座標のポリライン）で手描き。
+   ========================================================= */
+const KANJI = {
+  1: [
+    {c:'一', on:['イチ','イツ'], kun:['ひと'], mean:'ひとつ', strokes:[
+      [[15,50],[85,50]] ]},
+    {c:'二', on:['ニ'], kun:['ふた'], mean:'ふたつ', strokes:[
+      [[22,38],[80,38]], [[14,66],[88,66]] ]},
+    {c:'三', on:['サン'], kun:['み'], mean:'みっつ', strokes:[
+      [[24,28],[78,28]], [[20,50],[82,50]], [[14,74],[90,74]] ]},
+    {c:'川', on:['セン'], kun:['かわ'], mean:'かわ', strokes:[
+      [[26,20],[19,86]], [[50,16],[50,84]], [[80,22],[86,90]] ]},
+    {c:'山', on:['サン'], kun:['やま'], mean:'やま', strokes:[
+      [[50,24],[50,70]], [[24,30],[24,80],[80,80]], [[80,34],[80,76]] ]},
+    {c:'木', on:['モク','ボク'], kun:['き','こ'], mean:'き', strokes:[
+      [[18,40],[86,40]], [[52,18],[52,92]], [[52,52],[20,88]], [[52,52],[84,88]] ]},
+    {c:'火', on:['カ'], kun:['ひ'], mean:'ひ', strokes:[
+      [[40,30],[31,46]], [[64,32],[73,46]], [[52,20],[26,88]], [[47,44],[80,88]] ]},
+    {c:'上', on:['ジョウ'], kun:['うえ','のぼ'], mean:'うえ', strokes:[
+      [[46,26],[46,72]], [[46,50],[70,50]], [[18,74],[88,74]] ]},
+  ],
+  2:[],3:[],4:[],5:[],6:[]
+};
+const GRADE_COLORS = {
+  1:['#667eea','#764ba2'], 2:['#f093fb','#f5576c'], 3:['#11998e','#38ef7d'],
+  4:['#4facfe','#00f2fe'], 5:['#fa709a','#fee140'], 6:['#ff8c00','#ffd700']
+};
+
+let mode = 'practice';        // 'practice' | 'test'
+let curGrade = 1, curIdx = 0, cur = null;
+let strokeIdx = 0, committedPts = [], curPts = [], testResults = [];
+let inkCtx, size = 300, animId = null;
+
+/* ---- 進捗（localStorage） ---- */
+function progKey(){ return 'kakijun:proto'; }
+function loadProg(){ try { return JSON.parse(localStorage.getItem(progKey())||'{}'); } catch(e){ return {}; } }
+function saveClear(grade,c,score){
+  const p = loadProg(); p[grade]=p[grade]||{};
+  const prev = p[grade][c]?.best||0;
+  p[grade][c] = { clear:true, best:Math.max(prev,score) };
+  localStorage.setItem(progKey(), JSON.stringify(p));
+}
+
+/* ---- 画面遷移 ---- */
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if(animId){ cancelAnimationFrame(animId); animId=null; }
+}
+
+/* ---- 学年選択 ---- */
+function buildGrades(){
+  const g = document.getElementById('grade-grid');
+  g.innerHTML = '';
+  for(let n=1;n<=6;n++){
+    const cnt = KANJI[n].length;
+    const [c1,c2] = GRADE_COLORS[n];
+    const card = document.createElement('button');
+    card.className = 'grade-card' + (cnt===0?' soon':'');
+    card.style.background = `linear-gradient(135deg,${c1},${c2})`;
+    card.innerHTML = `<div class="num">${n}</div><div class="lbl">年生</div>
+      <div class="cnt">${cnt>0?cnt+'字（サンプル）':'これから'}</div>`;
+    if(cnt>0) card.onclick = ()=>openGrade(n);
+    g.appendChild(card);
+  }
+}
+
+/* ---- モード切替 ---- */
+function setMode(m){
+  mode = m;
+  document.getElementById('mode-practice').classList.toggle('on', m==='practice');
+  document.getElementById('mode-test').classList.toggle('on', m==='test');
+  const sc = document.getElementById('screen-list');
+  sc.classList.toggle('test-mode', m==='test');
+  document.getElementById('mode-note').textContent = m==='practice'
+    ? '✏️ れんしゅう：おてほんと ばんごうを みながら なぞろう'
+    : '🔥 ほんばん：ばんごうなし！ かきじゅんも さいてんするよ';
+}
+
+/* ---- 一覧 ---- */
+function openGrade(n){
+  curGrade = n;
+  document.getElementById('list-title').textContent = n+'年生のかんじ';
+  const grid = document.getElementById('list-grid');
+  const prog = loadProg()[n]||{};
+  grid.innerHTML = '';
+  KANJI[n].forEach((k,i)=>{
+    const done = prog[k.c]?.clear;
+    const chip = document.createElement('div');
+    chip.className = 'k-chip' + (done?' clear':'');
+    chip.innerHTML = `${done?'<span class="star">⭐</span>':''}
+      <div class="kc">${k.c}</div><div class="kk">${k.kun[0]||''}</div>`;
+    chip.onclick = ()=>openWriter(i);
+    grid.appendChild(chip);
+  });
+  showScreen('screen-list');
+}
+
+/* ---- 書き取り ---- */
+function openWriter(i){
+  curIdx = i; cur = KANJI[curGrade][i];
+  document.getElementById('info-k').textContent = cur.c;
+  document.getElementById('info-on').textContent = cur.on.join('・');
+  document.getElementById('info-kun').textContent = cur.kun.join('・');
+  document.getElementById('info-mean').textContent = cur.mean;
+  document.getElementById('info-kaku').textContent = cur.strokes.length+'かく';
+  const badge = document.getElementById('w-mode-badge');
+  badge.className = 'w-mode-badge ' + (mode==='practice'?'practice':'test');
+  badge.textContent = mode==='practice'?'れんしゅう':'ほんばん';
+  document.getElementById('show-btn').style.display = mode==='practice'?'block':'none';
+  showScreen('screen-write');
+  requestAnimationFrame(setupCanvas);
+}
+
+function setupCanvas(){
+  const canvas = document.getElementById('ink');
+  const wrap = canvas.parentElement;
+  size = wrap.offsetWidth;
+  canvas.width = size; canvas.height = size;
+  inkCtx = canvas.getContext('2d');
+  inkCtx.lineCap='round'; inkCtx.lineJoin='round';
+  inkCtx.strokeStyle='#1a1a2e'; inkCtx.lineWidth=Math.max(9,size*0.05);
+
+  canvas.onpointerdown = e=>{
+    curPts = [];
+    const p = pos(e,canvas); curPts.push(p);
+    inkCtx.beginPath(); inkCtx.moveTo(p[0],p[1]);
+    canvas.setPointerCapture(e.pointerId);
+  };
+  canvas.onpointermove = e=>{
+    if(curPts.length===0) return;
+    const p = pos(e,canvas); curPts.push(p);
+    inkCtx.lineTo(p[0],p[1]); inkCtx.stroke();
+  };
+  canvas.onpointerup = ()=>{ if(curPts.length){ endStroke(); } };
+
+  resetWriter();
+}
+function pos(e,canvas){
+  const r = canvas.getBoundingClientRect();
+  return [(e.clientX-r.left)*(size/r.width), (e.clientY-r.top)*(size/r.height)];
+}
+
+function resetWriter(){
+  strokeIdx = 0; committedPts = []; curPts = []; testResults = [];
+  if(inkCtx) inkCtx.clearRect(0,0,size,size);
+  renderGuide(); renderDots();
+  document.getElementById('hint-text').textContent =
+    mode==='practice' ? 'おてほんの うえを なぞってね' : 'ばんごうは ないよ。1かくめから かこう！';
+  if(mode==='practice') animateCurrent();
+}
+
+/* 全ストローク弱表示（練習のみ）＋現在画アニメ＋番号 */
+function renderGuide(){
+  const svg = document.getElementById('guide-svg');
+  svg.innerHTML = '';
+  if(mode==='test') return;              // 本番は何も見せない
+  cur.strokes.forEach((s,i)=>{
+    if(i<strokeIdx){                     // 済んだ画は薄く残す
+      addPath(svg, s, 'guide-line', .5);
+    } else if(i===strokeIdx){
+      // 現在画はアニメ用に別途 addCurrent で描く
+    } else {
+      addPath(svg, s, 'guide-line', .28); // これからの画はうっすら
+    }
+    // 番号
+    const [x,y] = s[0];
+    const t = document.createElementNS('http://www.w3.org/2000/svg','text');
+    t.setAttribute('x', x-2); t.setAttribute('y', y-3);
+    t.setAttribute('class','num-badge'+(i===strokeIdx?' cur':''));
+    t.textContent = (i+1);
+    svg.appendChild(t);
+  });
+}
+function addPath(svg, pts, cls, opacity){
+  const p = document.createElementNS('http://www.w3.org/2000/svg','path');
+  p.setAttribute('d', ptsToD(pts));
+  p.setAttribute('class', cls);
+  if(opacity!=null) p.setAttribute('opacity', opacity);
+  svg.appendChild(p);
+  return p;
+}
+function ptsToD(pts){ return 'M'+pts.map(p=>p[0]+' '+p[1]).join(' L'); }
+
+/* 現在画をなぞる見本（線が伸びる＋オレンジのドット） */
+function animateCurrent(){
+  if(animId){ cancelAnimationFrame(animId); animId=null; }
+  if(mode!=='practice' || strokeIdx>=cur.strokes.length) return;
+  const svg = document.getElementById('guide-svg');
+  renderGuide();
+  const path = addPath(svg, cur.strokes[strokeIdx], 'cur-line');
+  const dot = document.createElementNS('http://www.w3.org/2000/svg','circle');
+  dot.setAttribute('r','4'); dot.setAttribute('class','cur-dot'); svg.appendChild(dot);
+  const len = path.getTotalLength();
+  path.style.strokeDasharray = len;
+  let start=null;
+  function step(ts){
+    if(!start) start=ts;
+    let t = ((ts-start)%1600)/1600;          // 1.6秒ループ
+    const draw = t*len;
+    path.style.strokeDashoffset = len - draw;
+    const pt = path.getPointAtLength(draw);
+    dot.setAttribute('cx',pt.x); dot.setAttribute('cy',pt.y);
+    animId = requestAnimationFrame(step);
+  }
+  animId = requestAnimationFrame(step);
+}
+function replayGuide(){ animateCurrent(); }
+
+function renderDots(){
+  const d = document.getElementById('stroke-dots'); d.innerHTML='';
+  cur.strokes.forEach((s,i)=>{
+    const el = document.createElement('div');
+    el.className = 'sd' + (i<strokeIdx?' done':(i===strokeIdx?' cur':''));
+    d.appendChild(el);
+  });
+}
+
+/* 1画かき終わり → 照合 */
+function endStroke(){
+  const exp = cur.strokes[strokeIdx].map(p=>[p[0]*size/100, p[1]*size/100]);
+  const m = matchStroke(curPts, exp);
+  if(mode==='practice'){
+    if(m.ok){
+      strokeIdx++;
+      if(strokeIdx>=cur.strokes.length){ finish(); }
+      else { renderDots(); renderGuide(); animateCurrent();
+             document.getElementById('hint-text').textContent = 'いいね！ つぎの画へ ✨'; }
+    } else {
+      wrongFeedback('あれ？ おてほんの うえを なぞってみて');
+      redrawInk();               // 失敗した線を消してやり直し
+    }
+  } else { // 本番：順番どおりに照合して記録
+    testResults.push(m.ok);
+    strokeIdx++; renderDots();
+    if(strokeIdx>=cur.strokes.length){ finish(); }
+  }
+  curPts = [];
+}
+
+function wrongFeedback(msg){
+  const sc = document.getElementById('screen-write');
+  sc.classList.add('shake'); setTimeout(()=>sc.classList.remove('shake'),320);
+  document.getElementById('hint-text').textContent = msg;
+  beep(180,0.12,'square');
+}
+function redrawInk(){
+  inkCtx.clearRect(0,0,size,size);
+  committedPts.forEach(s=>strokeInk(s));
+}
+function strokeInk(pts){
+  inkCtx.beginPath(); inkCtx.moveTo(pts[0][0],pts[0][1]);
+  for(let i=1;i<pts.length;i++) inkCtx.lineTo(pts[i][0],pts[i][1]);
+  inkCtx.stroke();
+}
+
+/* ---- 照合アルゴリズム ---- */
+function dist(a,b){ return Math.hypot(a[0]-b[0], a[1]-b[1]); }
+function resample(pts, n){
+  if(pts.length===1) return Array(n).fill(pts[0]);
+  const cum=[0];
+  for(let i=1;i<pts.length;i++) cum.push(cum[i-1]+dist(pts[i-1],pts[i]));
+  const total = cum[cum.length-1]||1, out=[];
+  for(let i=0;i<n;i++){
+    const target = total*i/(n-1);
+    let j=1; while(j<cum.length-1 && cum[j]<target) j++;
+    const seg = (cum[j]-cum[j-1])||1, f=(target-cum[j-1])/seg;
+    out.push([ pts[j-1][0]+(pts[j][0]-pts[j-1][0])*f,
+               pts[j-1][1]+(pts[j][1]-pts[j-1][1])*f ]);
+  }
+  return out;
+}
+function matchStroke(userPts, expPts){
+  if(userPts.length<2) return {ok:false};
+  const N=16, u=resample(userPts,N), e=resample(expPts,N);
+  // 向き
+  const uv=[u[N-1][0]-u[0][0], u[N-1][1]-u[0][1]];
+  const ev=[e[N-1][0]-e[0][0], e[N-1][1]-e[0][1]];
+  const dir=(uv[0]*ev[0]+uv[1]*ev[1])/((Math.hypot(...uv)||1)*(Math.hypot(...ev)||1));
+  // 形・位置（対応点の平均距離）
+  let sum=0; for(let i=0;i<N;i++) sum+=dist(u[i],e[i]);
+  const avg=sum/N, thresh=size*0.22;
+  return { ok: dir>0.1 && avg<thresh, dir, avg };
+}
+
+/* ---- 仕上げ ---- */
+function commitReset(){}
+function finish(){
+  let score, allOk;
+  if(mode==='practice'){ score=100; allOk=true; }
+  else {
+    const ok = testResults.filter(Boolean).length;
+    score = Math.round(ok/testResults.length*100);
+    allOk = ok===testResults.length;
+  }
+  if(score>=70 || mode==='practice') saveClear(curGrade, cur.c, score);
+  showResult(score, allOk);
+}
+function showResult(score, allOk){
+  const stars = score>=100?'★★★':score>=70?'★★☆':score>=40?'★☆☆':'☆☆☆';
+  document.getElementById('r-badge').textContent = allOk?'🎉':(score>=40?'👍':'💪');
+  document.getElementById('r-stars').textContent = stars;
+  document.getElementById('r-score').textContent = score+'てん';
+  document.getElementById('r-title').textContent =
+    mode==='practice' ? 'ぜんぶ なぞれたね！' : (allOk?'かきじゅん パーフェクト！':'おしい！');
+  document.getElementById('r-sub').textContent =
+    mode==='practice' ? '「ほんばん」で ためしてみよう 🔥'
+    : (allOk?'かきじゅんも バッチリだよ ⭐':'ばんごうの じゅんに かいてみよう');
+  showScreen('screen-result');
+  particles(); allOk?fanfare():beep(520,0.2);
+  speak(allOk?'やったー！':'おしい！もういちど！');
+}
+function nextKanji(){
+  const next=(curIdx+1)%KANJI[curGrade].length;
+  openWriter(next);
+}
+
+/* ---- 音・音声 ---- */
+let actx=null;
+function ac(){ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==='suspended') actx.resume(); return actx; }
+function beep(freq,dur,type='triangle'){
+  const c=ac(),o=c.createOscillator(),g=c.createGain();
+  o.type=type; o.frequency.value=freq; g.gain.setValueAtTime(.3,c.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001,c.currentTime+dur);
+  o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime+dur+0.03);
+}
+function fanfare(){
+  const c=ac(),t=c.currentTime;
+  [[523,0],[659,.1],[784,.2],[1046,.32]].forEach(([f,d])=>{
+    const o=c.createOscillator(),g=c.createGain();
+    o.type='triangle'; o.frequency.value=f;
+    g.gain.setValueAtTime(.35,t+d); g.gain.exponentialRampToValueAtTime(.001,t+d+.5);
+    o.connect(g); g.connect(c.destination); o.start(t+d); o.stop(t+d+.55);
+  });
+}
+function speak(txt){
+  if(!('speechSynthesis'in window)) return;
+  const u=new SpeechSynthesisUtterance(txt); u.lang='ja-JP'; u.rate=1; speechSynthesis.speak(u);
+}
+function speakKanji(){
+  if(!('speechSynthesis'in window)||!cur) return;
+  const u=new SpeechSynthesisUtterance(cur.c+'。'+cur.kun[0]); u.lang='ja-JP'; u.rate=.8;
+  speechSynthesis.speak(u);
+}
+function particles(){
+  const wrap=document.getElementById('particles'); wrap.innerHTML='';
+  const cols=['#ffd700','#ff6b35','#667eea','#4ade80','#f093fb','#4facfe'];
+  for(let i=0;i<26;i++){
+    const p=document.createElement('div'); p.className='particle';
+    p.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*20}%;
+      background:${cols[i%cols.length]};animation-delay:${Math.random()*.7}s;
+      animation-duration:${1.4+Math.random()}s;width:${6+Math.random()*8}px;height:${6+Math.random()*8}px;`;
+    wrap.appendChild(p);
+  }
+  setTimeout(()=>wrap.innerHTML='',3000);
+}
+
+document.body.addEventListener('touchmove', e=>e.preventDefault(), {passive:false});
+buildGrades();
+</script>
+</body>
+</html>
