@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0f3460">
-<title>かきじゅんクイズ（プロトタイプ）</title>
+<title>かきじゅん（プロトタイプ）</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body { height:100%; overflow:hidden; overscroll-behavior:none; }
@@ -21,11 +21,9 @@
 
   .menu-back { position:fixed; top:env(safe-area-inset-top,10px); left:12px; z-index:999;
     background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.25); color:#fff;
-    font-size:13px; font-weight:700; padding:6px 12px; border-radius:20px; text-decoration:none;
-    backdrop-filter:blur(8px); }
+    font-size:13px; font-weight:700; padding:6px 12px; border-radius:20px; text-decoration:none; backdrop-filter:blur(8px); }
   .proto-tag { position:fixed; top:env(safe-area-inset-top,10px); right:12px; z-index:999;
-    background:rgba(245,87,108,.9); color:#fff; font-size:10px; font-weight:800;
-    padding:5px 10px; border-radius:20px; letter-spacing:.5px; }
+    background:rgba(245,87,108,.9); color:#fff; font-size:10px; font-weight:800; padding:5px 10px; border-radius:20px; letter-spacing:.5px; }
 
   /* ── 学年選択 ── */
   #screen-grade { background:linear-gradient(160deg,#0f3460,#16213e,#1a1a2e); }
@@ -33,95 +31,93 @@
   .g-head h1 { color:#fff; font-size:clamp(24px,7vw,32px); font-weight:900; }
   .g-head h1 span { color:#ffd700; }
   .g-head p { color:rgba(255,255,255,.55); font-size:13px; margin-top:6px; }
-  .grade-grid { flex:1; overflow-y:auto; padding:18px 20px 30px; display:grid;
-    grid-template-columns:1fr 1fr; gap:14px; align-content:start; }
-  .grade-card { border-radius:22px; padding:22px 16px; cursor:pointer; position:relative;
-    display:flex; flex-direction:column; align-items:center; gap:6px; border:none; color:#fff;
-    box-shadow:0 8px 24px rgba(0,0,0,.35); transition:transform .15s; }
+  .grade-grid { flex:1; overflow-y:auto; padding:18px 20px 30px; display:grid; grid-template-columns:1fr 1fr; gap:14px; align-content:start; }
+  .grade-card { border-radius:22px; padding:22px 16px; cursor:pointer; position:relative; display:flex; flex-direction:column; align-items:center; gap:6px; border:none; color:#fff; box-shadow:0 8px 24px rgba(0,0,0,.35); transition:transform .15s; }
   .grade-card:active { transform:scale(.96); }
   .grade-card .num { font-size:clamp(34px,10vw,44px); font-weight:900; line-height:1; }
   .grade-card .lbl { font-size:14px; font-weight:700; }
   .grade-card .cnt { font-size:11px; opacity:.85; }
   .grade-card.soon { opacity:.5; }
-  .grade-card.soon::after { content:'じゅんび中'; position:absolute; top:8px; right:8px;
-    font-size:9px; background:rgba(0,0,0,.3); padding:2px 7px; border-radius:8px; }
+  .grade-card.soon::after { content:'じゅんび中'; position:absolute; top:8px; right:8px; font-size:9px; background:rgba(0,0,0,.3); padding:2px 7px; border-radius:8px; }
+
+  /* ── 共通ヘッダ・トグル ── */
+  .head { padding:max(env(safe-area-inset-top,0px),64px) 16px 8px; display:flex; align-items:center; gap:10px; }
+  .back-btn { width:38px; height:38px; border-radius:50%; background:rgba(0,0,0,.06); border:none; font-size:17px; cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .head-title { flex:1; font-size:clamp(15px,4.6vw,18px); font-weight:900; color:#333; }
+  .mode-toggle { display:flex; background:#eee; border-radius:14px; padding:3px; flex-shrink:0; }
+  .mode-toggle button { border:none; background:transparent; font-size:12px; font-weight:800; padding:7px 11px; border-radius:11px; cursor:pointer; color:#888; }
+  .mode-toggle button.on { background:#fff; color:#ff6a88; box-shadow:0 2px 6px rgba(0,0,0,.12); }
 
   /* ── 一覧 ── */
   #screen-list { background:linear-gradient(160deg,#fff9f0,#fff0e0); }
-  .l-head { padding:max(env(safe-area-inset-top,0px),64px) 16px 10px; display:flex; align-items:center; gap:10px; }
-  .back-btn { width:38px; height:38px; border-radius:50%; background:rgba(0,0,0,.06); border:none;
-    font-size:17px; cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
-  .l-title { flex:1; font-size:clamp(15px,4.6vw,18px); font-weight:900; color:#333; }
-  .mode-toggle { display:flex; background:#eee; border-radius:14px; padding:3px; flex-shrink:0; }
-  .mode-toggle button { border:none; background:transparent; font-size:12px; font-weight:800;
-    padding:7px 11px; border-radius:11px; cursor:pointer; color:#888; }
-  .mode-toggle button.on { background:#fff; color:#ff6a88; box-shadow:0 2px 6px rgba(0,0,0,.12); }
   .mode-note { padding:0 18px 6px; font-size:11px; color:#b0559a; font-weight:700; }
-  #screen-list.test-mode .mode-note, #screen-quiz.test-mode .quiz-note { color:#c0392b; }
-  .list-grid { flex:1; overflow-y:auto; padding:6px 16px 24px; display:grid;
-    grid-template-columns:repeat(4,1fr); gap:12px; align-content:start; }
-  .k-chip { background:#fff; border-radius:16px; aspect-ratio:1; display:flex; flex-direction:column;
-    align-items:center; justify-content:center; cursor:pointer; border:2px solid transparent;
-    box-shadow:0 4px 14px rgba(0,0,0,.07); transition:transform .15s; position:relative; }
+  #screen-list.test-mode .mode-note { color:#c0392b; }
+  .list-grid { flex:1; overflow-y:auto; padding:6px 16px 24px; display:grid; grid-template-columns:repeat(4,1fr); gap:12px; align-content:start; }
+  .k-chip { background:#fff; border-radius:16px; aspect-ratio:1; display:flex; flex-direction:column; align-items:center; justify-content:center; cursor:pointer; border:2px solid transparent; box-shadow:0 4px 14px rgba(0,0,0,.07); transition:transform .15s; position:relative; }
   .k-chip:active { transform:scale(.94); }
   .k-chip .kc { font-size:clamp(26px,8vw,34px); font-weight:900; color:#1a1a2e; line-height:1; }
   .k-chip .kk { font-size:9px; color:#999; margin-top:3px; }
   .k-chip.clear { border-color:#4ade80; background:#f2fdf5; }
+  .k-chip.practiced { border-color:#ffd08a; }
   .k-chip .star { position:absolute; top:4px; right:6px; font-size:12px; }
 
-  /* ── クイズ ── */
-  #screen-quiz { background:linear-gradient(160deg,#fff9f0,#fff0e0); }
-  .q-head { padding:max(env(safe-area-inset-top,0px),64px) 16px 6px; display:flex; align-items:center; gap:10px; }
-  .q-title { flex:1; font-size:15px; font-weight:900; color:#333; }
-  .q-stage { flex:1; display:flex; flex-direction:column; align-items:center; padding:4px 16px 10px; gap:10px; overflow-y:auto; }
-  .info-card { width:100%; background:#fff; border-radius:18px; padding:10px 15px;
-    box-shadow:0 4px 18px rgba(0,0,0,.08); display:flex; align-items:center; gap:14px; }
+  /* ── 情報カード ── */
+  #screen-practice, #screen-test { background:linear-gradient(160deg,#fff9f0,#fff0e0); }
+  .stage { flex:1; display:flex; flex-direction:column; align-items:center; padding:4px 16px 16px; gap:12px; overflow-y:auto; }
+  .info-card { width:100%; background:#fff; border-radius:18px; padding:10px 15px; box-shadow:0 4px 18px rgba(0,0,0,.08); display:flex; align-items:center; gap:14px; }
   .info-k { font-size:clamp(38px,12vw,52px); font-weight:900; color:#1a1a2e; line-height:1; }
   .info-meta { flex:1; min-width:0; }
   .info-row { font-size:clamp(11px,3vw,13px); margin-bottom:2px; }
   .info-row b { color:#ff6a88; }
   .info-mean { font-size:clamp(13px,3.6vw,15px); font-weight:800; color:#333; margin-top:2px; }
   .info-kaku { font-size:10px; color:#999; background:#f0f0f0; padding:2px 8px; border-radius:10px; display:inline-block; margin-top:4px; }
-  .audio-btn { width:42px; height:42px; border-radius:50%; background:linear-gradient(135deg,#ff9a56,#ff6a88);
-    border:none; font-size:18px; cursor:pointer; display:flex; align-items:center; justify-content:center;
-    box-shadow:0 4px 12px rgba(255,106,136,.4); flex-shrink:0; }
-  .quiz-note { font-size:13px; font-weight:800; color:#ff6a88; text-align:center; min-height:18px; }
-  .quiz-grid { width:100%; display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-  .quiz-tile { background:#fff; border-radius:18px; padding:8px 8px 6px; cursor:pointer; position:relative;
-    display:flex; flex-direction:column; align-items:center; gap:4px; border:3px solid transparent;
-    box-shadow:0 4px 16px rgba(0,0,0,.08); transition:transform .12s; }
-  .quiz-tile:active { transform:scale(.97); }
-  .quiz-tile.correct { border-color:#4ade80; background:#f2fdf5; }
-  .quiz-tile.wrong { border-color:#f5576c; background:#fff2f4; animation:shake .3s; }
-  .quiz-tile.hint { animation:hintpulse 1s ease-in-out infinite; }
-  @keyframes hintpulse { 0%,100%{ box-shadow:0 4px 16px rgba(0,0,0,.08);} 50%{ box-shadow:0 0 0 4px rgba(74,222,128,.5);} }
-  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-7px)} 75%{transform:translateX(7px)} }
-  .quiz-svg { width:100%; aspect-ratio:1; display:block; }
-  .q-faint { fill:none; stroke:#e6ddf3; stroke-width:5; stroke-linecap:round; stroke-linejoin:round; }
-  .q-stroke { fill:none; stroke:#3b2e5a; stroke-width:6; stroke-linecap:round; stroke-linejoin:round; }
-  .q-nib { fill:#ff8c00; }
-  .tile-label { font-size:13px; font-weight:800; color:#aaa; }
-  .quiz-tile.correct .tile-label { color:#4ade80; }
-  .quiz-tile.wrong .tile-label { color:#f5576c; }
+  .audio-btn { width:42px; height:42px; border-radius:50%; background:linear-gradient(135deg,#ff9a56,#ff6a88); border:none; font-size:18px; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 12px rgba(255,106,136,.4); flex-shrink:0; }
+
+  /* ── 静止画フレーム（共通） ── */
+  .frame { width:100%; aspect-ratio:1; display:block; background:#fff; border:1px solid #eee; border-radius:10px; }
+  .q-faint { fill:none; stroke:#dfd7ee; stroke-width:5; stroke-linecap:round; stroke-linejoin:round; }
+  .q-ink   { fill:none; stroke:#2b2540; stroke-width:6; stroke-linecap:round; stroke-linejoin:round; }
+  .q-red   { fill:none; stroke:#e23b3b; stroke-width:6.5; stroke-linecap:round; stroke-linejoin:round; }
+
+  /* ── れんしゅう：書き順チャート ── */
+  .section-label { align-self:flex-start; font-size:12px; font-weight:800; color:#ff6a88; }
+  .chart-grid { width:100%; display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .chart-cell { display:flex; flex-direction:column; gap:4px; align-items:center; }
+  .cell-label { font-size:11px; font-weight:800; color:#888; }
+  .p-actions { width:100%; display:flex; gap:10px; margin-top:2px; }
+  .btn-ghost { flex:1; height:48px; border-radius:14px; background:#fff; border:2px solid #eee; font-size:15px; font-weight:800; color:#555; cursor:pointer; }
+  .btn-main { flex:1.4; height:48px; border-radius:14px; border:none; color:#fff; font-size:15px; font-weight:800; background:linear-gradient(135deg,#ff9a56,#ff6a88); cursor:pointer; box-shadow:0 6px 18px rgba(255,106,136,.4); }
+
+  /* ── ほんばん：静止コマ送り4択 ── */
+  .test-note { font-size:13px; font-weight:800; color:#ff6a88; text-align:center; }
+  #screen-test.test-mode .test-note { color:#c0392b; }
+  .test-grid { width:100%; display:flex; flex-direction:column; gap:10px; }
+  .test-tile { display:flex; align-items:center; gap:8px; background:#fff; border-radius:16px; padding:8px 10px; box-shadow:0 4px 14px rgba(0,0,0,.07); border:3px solid transparent; cursor:pointer; transition:transform .12s; }
+  .test-tile:active { transform:scale(.98); }
+  .test-tile.correct { border-color:#4ade80; background:#f2fdf5; }
+  .test-tile.wrong { border-color:#f5576c; background:#fff2f4; }
+  .tile-label { font-size:17px; font-weight:800; color:#bbb; flex-shrink:0; width:22px; text-align:center; }
+  .test-tile.correct .tile-label { color:#4ade80; }
+  .test-tile.wrong .tile-label { color:#f5576c; }
+  .film { display:flex; gap:4px; flex:1; min-width:0; }
+  .film .frame { flex:1; }
 
   /* ── 結果 ── */
   #screen-result { background:linear-gradient(160deg,#0f3460,#16213e,#1a1a2e); }
   .r-content { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; padding:20px; }
-  .r-badge { font-size:clamp(64px,20vw,88px); animation:pop .5s cubic-bezier(.175,.885,.32,1.275); }
+  .r-badge { font-size:clamp(56px,17vw,78px); animation:pop .5s cubic-bezier(.175,.885,.32,1.275); }
   @keyframes pop { 0%{transform:scale(0) rotate(-20deg)} 100%{transform:scale(1)} }
-  .r-stars { font-size:28px; letter-spacing:6px; }
+  .r-stars { font-size:26px; letter-spacing:6px; }
   .r-text { text-align:center; color:#fff; }
   .r-text h2 { font-size:clamp(22px,6vw,28px); font-weight:900; margin-bottom:6px; }
-  .r-text p { color:rgba(255,255,255,.75); font-size:14px; line-height:1.5; }
-  .r-order { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:4px; }
-  .r-order .ro { width:46px; height:46px; background:rgba(255,255,255,.08); border-radius:12px; position:relative; }
-  .r-order .ro svg { width:100%; height:100%; }
-  .r-order .ro span { position:absolute; top:2px; left:5px; font-size:10px; font-weight:800; color:#ffd700; }
+  .r-text p { color:rgba(255,255,255,.75); font-size:13px; line-height:1.5; }
+  .r-order { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; }
+  .r-order .ro { width:46px; position:relative; }
+  .r-order .ro .frame { border-color:rgba(255,255,255,.15); background:rgba(255,255,255,.06); }
+  .r-order .ro span { position:absolute; top:1px; left:4px; font-size:9px; font-weight:800; color:#ffd700; }
   .r-actions { width:100%; display:flex; flex-direction:column; gap:10px; padding:0 20px calc(20px + env(safe-area-inset-bottom,0px)); }
-  .btn-next { width:100%; padding:16px; border-radius:18px; border:none; color:#fff; font-size:17px; font-weight:900;
-    background:linear-gradient(135deg,#ffd700,#ff8c00); cursor:pointer; box-shadow:0 8px 24px rgba(255,140,0,.4); }
-  .btn-back2 { width:100%; padding:14px; border-radius:18px; background:rgba(255,255,255,.1);
-    border:1px solid rgba(255,255,255,.2); color:#fff; font-size:15px; font-weight:700; cursor:pointer; }
+  .btn-next { width:100%; padding:16px; border-radius:18px; border:none; color:#fff; font-size:17px; font-weight:900; background:linear-gradient(135deg,#ffd700,#ff8c00); cursor:pointer; box-shadow:0 8px 24px rgba(255,140,0,.4); }
+  .btn-back2 { width:100%; padding:14px; border-radius:18px; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.2); color:#fff; font-size:15px; font-weight:700; cursor:pointer; }
   .particles { position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:5; }
   .particle { position:absolute; border-radius:50%; animation:fall 2s ease-in forwards; }
   @keyframes fall { 0%{transform:translateY(-20px) rotate(0); opacity:1} 100%{transform:translateY(110vh) rotate(720deg); opacity:0} }
@@ -139,8 +135,8 @@
   <!-- 学年選択 -->
   <div id="screen-grade" class="screen active">
     <div class="g-head">
-      <h1>かきじゅん<span>クイズ</span></h1>
-      <p>ただしい かきじゅんを えらぼう！</p>
+      <h1>かき<span>じゅん</span></h1>
+      <p>がくねんを えらんでね</p>
     </div>
     <div class="grade-grid" id="grade-grid"></div>
     <div class="credit">書き順データ: KanjiVG (CC BY-SA 3.0)</div>
@@ -148,41 +144,71 @@
 
   <!-- 漢字一覧 -->
   <div id="screen-list" class="screen">
-    <div class="l-head">
+    <div class="head">
       <button class="back-btn" onclick="showScreen('screen-grade')">←</button>
-      <div class="l-title" id="list-title">1年生のかんじ</div>
+      <div class="head-title" id="list-title">1年生のかんじ</div>
       <div class="mode-toggle">
-        <button id="mode-practice-l" class="on" onclick="setMode('practice')">れんしゅう</button>
-        <button id="mode-test-l" onclick="setMode('test')">ほんばん</button>
+        <button data-mode="practice" class="on" onclick="setMode('practice')">れんしゅう</button>
+        <button data-mode="test" onclick="setMode('test')">ほんばん</button>
       </div>
     </div>
-    <div class="mode-note" id="mode-note-l">✏️ れんしゅう：まちがえても やりなおせるよ</div>
+    <div class="mode-note" id="mode-note-l">✏️ れんしゅう：かきじゅんを 見て おぼえよう</div>
     <div class="list-grid" id="list-grid"></div>
   </div>
 
-  <!-- クイズ -->
-  <div id="screen-quiz" class="screen">
-    <div class="q-head">
+  <!-- れんしゅう：書き順チャート -->
+  <div id="screen-practice" class="screen">
+    <div class="head">
       <button class="back-btn" onclick="showScreen('screen-list')">←</button>
-      <div class="q-title">ただしい かきじゅんは どれ？</div>
+      <div class="head-title">かきじゅんを おぼえよう</div>
       <div class="mode-toggle">
-        <button id="mode-practice-q" class="on" onclick="setMode('practice')">れんしゅう</button>
-        <button id="mode-test-q" onclick="setMode('test')">ほんばん</button>
+        <button data-mode="practice" class="on" onclick="setMode('practice')">れんしゅう</button>
+        <button data-mode="test" onclick="setMode('test')">ほんばん</button>
       </div>
     </div>
-    <div class="q-stage">
+    <div class="stage">
       <div class="info-card">
-        <div class="info-k" id="info-k">木</div>
+        <div class="info-k" id="pk">字</div>
         <div class="info-meta">
-          <div class="info-row"><b>音</b> <span id="info-on">モク・ボク</span></div>
-          <div class="info-row"><b>訓</b> <span id="info-kun">き・こ</span></div>
-          <div class="info-mean" id="info-mean">き</div>
-          <div class="info-kaku" id="info-kaku">4かく</div>
+          <div class="info-row"><b>音</b> <span id="pon">ジ</span></div>
+          <div class="info-row"><b>訓</b> <span id="pkun">あざ</span></div>
+          <div class="info-mean" id="pmean">もじ</div>
+          <div class="info-kaku" id="pkaku">6かく</div>
         </div>
         <button class="audio-btn" onclick="speakKanji()">🔊</button>
       </div>
-      <div class="quiz-note" id="quiz-note">まよったら アニメを よく見てね</div>
-      <div class="quiz-grid" id="quiz-grid"></div>
+      <div class="section-label" id="chart-title">「字」の かきじゅん</div>
+      <div class="chart-grid" id="chart-grid"></div>
+      <div class="p-actions">
+        <button class="btn-ghost" onclick="markPracticed()">おぼえた！</button>
+        <button class="btn-main" onclick="setMode('test')">ほんばんに ちょうせん ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ほんばん：静止コマ送り4択 -->
+  <div id="screen-test" class="screen">
+    <div class="head">
+      <button class="back-btn" onclick="showScreen('screen-list')">←</button>
+      <div class="head-title">ただしい かきじゅんは どれ？</div>
+      <div class="mode-toggle">
+        <button data-mode="practice" onclick="setMode('practice')">れんしゅう</button>
+        <button data-mode="test" class="on" onclick="setMode('test')">ほんばん</button>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="info-card">
+        <div class="info-k" id="tk">字</div>
+        <div class="info-meta">
+          <div class="info-row"><b>音</b> <span id="ton">ジ</span></div>
+          <div class="info-row"><b>訓</b> <span id="tkun">あざ</span></div>
+          <div class="info-mean" id="tmean">もじ</div>
+          <div class="info-kaku" id="tkaku">6かく</div>
+        </div>
+        <button class="audio-btn" onclick="speakKanji()">🔊</button>
+      </div>
+      <div class="test-note" id="test-note">ただしい じゅんの ものは どれ？</div>
+      <div class="test-grid" id="test-grid"></div>
     </div>
   </div>
 
@@ -194,7 +220,7 @@
       <div class="r-stars" id="r-stars">★★★</div>
       <div class="r-text">
         <h2 id="r-title">せいかい！</h2>
-        <p id="r-sub">かきじゅんを おぼえたね！</p>
+        <p id="r-sub">かきじゅんは バッチリ！</p>
       </div>
       <div class="r-order" id="r-order"></div>
     </div>
@@ -208,7 +234,7 @@
 
 <script>
 /* =========================================================
-   かきじゅんクイズ プロトタイプ
+   かきじゅん プロトタイプ（静止画）
    書き順データ: KanjiVG (© Ulrich Apel, CC BY-SA 3.0)
    viewBox 0 0 109 109 / stroke は描く順の <path d>
    ========================================================= */
@@ -223,7 +249,8 @@ const KANJI = {
     {"c":"山","on":["サン"],"kun":["やま"],"mean":"やま","d":["M52.49,15.5c1.38,1.38,2.26,3.5,2.26,5.75c0,0.75-0.22,58.3-0.25,59.25","M21.49,54.5c0.88,0.88,1.39,2.25,1.26,3.75c-0.58,6.99-1,16-2.5,23c-0.7,3.26,0.11,4,2,3.75c17-2.25,47.12-5.12,65.5-6","M89.24,49c0.94,0.94,1.64,2.38,1.51,4.25c-0.25,3.68-1.83,20.3-2.55,28.77c-0.22,2.64-0.39,4.51-0.45,4.98"]},
     {"c":"木","on":["モク","ボク"],"kun":["き","こ"],"mean":"き","d":["M19.5,39.86c2.45,0.57,5.23,0.8,8.04,0.57C40.75,39.38,63,36.5,79.78,36.15c2.8-0.06,4.54,0.1,7.34,0.5","M51.75,10.5c1.19,1.19,2,3,2,5c0,8.65,0,55.15-0.14,74.75c-0.03,4.19-0.07,7.15-0.11,8.25","M50.75,39.5c0,1.12-0.61,2.44-1.42,3.95C41.75,57.5,26.7,73.93,15.75,80.25","M54.5,39c4.62,6,23,25.75,31.76,34.61c2.27,2.29,4.61,4.39,7.49,5.64"]},
     {"c":"火","on":["カ"],"kun":["ひ"],"mean":"ひ","d":["M24.25,34c3.27,3.33,8.5,13,9.5,17.75","M83,27.25c0.5,1.38,0.22,2.74-0.5,4.25c-2.38,5-7.5,12.12-12.75,17.25","M52.5,14.25c1,1.25,1.5,3.12,1.5,5C54,69,39.62,80,21,91.5","M52.75,50c12.49,14.06,25.01,28.42,33.62,36.13c2.7,2.42,4.9,4.02,8.38,4.87"]},
-    {"c":"上","on":["ジョウ"],"kun":["うえ","のぼ"],"mean":"うえ","d":["M52.31,15.88c1.15,1.15,2.01,3.12,2.01,5.12c0,0.82-0.22,63.62-0.25,64.63","M58,44.75c7-0.62,14.25-2.5,17.75-3c1.38-0.2,3.5-0.38,4.75,0","M13.38,88.28c3.6,1.15,7.45,0.62,11.13,0.34c16.23-1.23,41.16-2.66,60.24-2.92c3.65-0.05,7.47-0.32,11,0.82"]}
+    {"c":"上","on":["ジョウ"],"kun":["うえ","のぼ"],"mean":"うえ","d":["M52.31,15.88c1.15,1.15,2.01,3.12,2.01,5.12c0,0.82-0.22,63.62-0.25,64.63","M58,44.75c7-0.62,14.25-2.5,17.75-3c1.38-0.2,3.5-0.38,4.75,0","M13.38,88.28c3.6,1.15,7.45,0.62,11.13,0.34c16.23-1.23,41.16-2.66,60.24-2.92c3.65-0.05,7.47-0.32,11,0.82"]},
+    {"c":"字","on":["ジ"],"kun":["あざ"],"mean":"もじ","d":["M52.73,9.5c1.01,1.01,1.75,2.25,1.75,3.76c0,3.53-0.09,5.73-0.1,8.95","M21.88,24c0,3.37-4.06,14.25-5.62,16.5","M24.07,26.66c16.68-1.91,42.18-5.28,63-5.78c10.95-0.26,4.68,5.37,0.52,8.4","M34.91,36.19c2.09,1.06,4.35,1.5,6.87,1.26c4.73-0.45,19.99-2.86,26.18-4.24c3.17-0.71,4.92,0.67,2.1,3.7c-2.15,2.31-9.34,9.46-14.25,12.73","M52.71,51.03c5.42,5.22,9.29,26.84,3.67,43.18c-2.57,7.47-8.5,2.78-10.58,0.81","M14.38,63.51c3.88,1.24,8.65,0.84,12.38,0.47c15.18-1.5,43-4.92,59.75-5.41c3.45-0.1,7.13-0.23,10.37,1.15"]}
   ],
   2: [
     {"c":"口","on":["コウ","ク"],"kun":["くち"],"mean":"くち","d":["M22.25,33.25c1.25,1.25,2,2.88,2.26,4.43c1.16,7.03,3.15,23.61,4.68,37.85C29.46,78.09,29.73,80.6,30,83","M25.29,35.67c17.46-2.17,41.59-5.04,55.49-5.93c3.94-0.25,6.33,2.72,5.72,5.14c-2.25,8.87-6.62,26.5-9,38.87","M30.25,77.75c10.5-0.5,30.53-2.3,44.99-3.04c2.05-0.11,3.99-0.18,5.76-0.21"]},
@@ -244,16 +271,13 @@ const GRADE_COLORS = {
 };
 
 let mode='practice', curGrade=1, curIdx=0, cur=null;
-let options=[], correctIndex=0, answered=false, attempts=0, quizAnim=null;
-const BEAT=620, HOLD_END=1100;
+let options=[], correctIndex=0, answered=false;
 
-/* ---- 進捗（localStorage） ---- */
-function loadProg(){ try{ return JSON.parse(localStorage.getItem('kakijun:quiz')||'{}'); }catch(e){ return {}; } }
-function saveClear(g,c){ const p=loadProg(); p[g]=p[g]||{}; p[g][c]={clear:true}; localStorage.setItem('kakijun:quiz',JSON.stringify(p)); }
+/* ---- 進捗 ---- */
+function loadProg(){ try{ return JSON.parse(localStorage.getItem('kakijun:v2')||'{}'); }catch(e){ return {}; } }
+function saveProg(c,patch){ const p=loadProg(); p[curGrade]=p[curGrade]||{}; p[curGrade][c]=Object.assign({},p[curGrade][c],patch); localStorage.setItem('kakijun:v2',JSON.stringify(p)); }
 
-/* ---- 画面遷移 ---- */
 function showScreen(id){
-  if(quizAnim){ cancelAnimationFrame(quizAnim); quizAnim=null; }
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
 }
@@ -266,27 +290,24 @@ function buildGrades(){
     const card=document.createElement('button');
     card.className='grade-card'+(cnt===0?' soon':'');
     card.style.background=`linear-gradient(135deg,${c1},${c2})`;
-    card.innerHTML=`<div class="num">${n}</div><div class="lbl">年生</div>
-      <div class="cnt">${cnt>0?cnt+'字（サンプル）':'これから'}</div>`;
+    card.innerHTML=`<div class="num">${n}</div><div class="lbl">年生</div><div class="cnt">${cnt>0?cnt+'字（サンプル）':'これから'}</div>`;
     if(cnt>0) card.onclick=()=>openGrade(n);
     g.appendChild(card);
   }
 }
 
-/* ---- モード切替（両ページのトグルを同期） ---- */
+/* ---- モード切替（全トグル同期＋現字を開き直し） ---- */
 function setMode(m){
   mode=m;
-  [['mode-practice-l','mode-test-l'],['mode-practice-q','mode-test-q']].forEach(([pp,tt])=>{
-    document.getElementById(pp).classList.toggle('on', m==='practice');
-    document.getElementById(tt).classList.toggle('on', m==='test');
-  });
+  document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('on', b.dataset.mode===m));
   document.getElementById('screen-list').classList.toggle('test-mode', m==='test');
-  document.getElementById('screen-quiz').classList.toggle('test-mode', m==='test');
+  document.getElementById('screen-test').classList.toggle('test-mode', m==='test');
   document.getElementById('mode-note-l').textContent = m==='practice'
-    ? '✏️ れんしゅう：まちがえても やりなおせるよ'
-    : '🔥 ほんばん：1回しか えらべないよ！';
-  // クイズ表示中ならヒント文と選択状態をリセット
-  if(document.getElementById('screen-quiz').classList.contains('active') && cur){ buildQuiz(); }
+    ? '✏️ れんしゅう：かきじゅんを 見て おぼえよう'
+    : '🔥 ほんばん：ただしい かきじゅんを えらぼう';
+  const onKanji = document.getElementById('screen-practice').classList.contains('active')
+               || document.getElementById('screen-test').classList.contains('active');
+  if(onKanji && cur) openKanji(curIdx);
 }
 
 /* ---- 一覧 ---- */
@@ -296,149 +317,122 @@ function openGrade(n){
   const grid=document.getElementById('list-grid'); const prog=loadProg()[n]||{};
   grid.innerHTML='';
   KANJI[n].forEach((k,i)=>{
-    const done=prog[k.c]?.clear;
+    const st=prog[k.c]||{};
     const chip=document.createElement('div');
-    chip.className='k-chip'+(done?' clear':'');
-    chip.innerHTML=`${done?'<span class="star">⭐</span>':''}<div class="kc">${k.c}</div><div class="kk">${k.kun[0]||k.on[0]||''}</div>`;
-    chip.onclick=()=>openQuiz(i);
+    chip.className='k-chip'+(st.clear?' clear':(st.practiced?' practiced':''));
+    chip.innerHTML=`${st.clear?'<span class="star">⭐</span>':''}<div class="kc">${k.c}</div><div class="kk">${k.kun[0]||k.on[0]||''}</div>`;
+    chip.onclick=()=>openKanji(i);
     grid.appendChild(chip);
   });
   showScreen('screen-list');
 }
 
-/* ---- クイズ ---- */
+/* ---- 情報カード ---- */
+function fillInfo(){
+  const set=(id,v)=>document.getElementById(id).textContent=v;
+  const on=cur.on.join('・')||'—', kun=cur.kun.join('・')||'—', kaku=cur.d.length+'かく';
+  set('pk',cur.c); set('pon',on); set('pkun',kun); set('pmean',cur.mean); set('pkaku',kaku);
+  set('tk',cur.c); set('ton',on); set('tkun',kun); set('tmean',cur.mean); set('tkaku',kaku);
+  document.getElementById('chart-title').textContent=`「${cur.c}」の かきじゅん`;
+}
+
+/* ---- 静止画フレーム（共通レンダラ） ---- */
+function mkPath(d,cls){ const p=document.createElementNS(NS,'path'); p.setAttribute('d',d); p.setAttribute('class',cls); return p; }
+function gridLines(svg){
+  const l1=document.createElementNS(NS,'line'); l1.setAttribute('x1','54.5'); l1.setAttribute('y1','6'); l1.setAttribute('x2','54.5'); l1.setAttribute('y2','103'); l1.setAttribute('stroke','#eee'); l1.setAttribute('stroke-dasharray','3');
+  const l2=document.createElementNS(NS,'line'); l2.setAttribute('x1','6'); l2.setAttribute('y1','54.5'); l2.setAttribute('x2','103'); l2.setAttribute('y2','54.5'); l2.setAttribute('stroke','#eee'); l2.setAttribute('stroke-dasharray','3');
+  svg.appendChild(l1); svg.appendChild(l2);
+}
+/* order の並びで、k画目までを描く。最新(k)だけ赤。 */
+function frameSVG(order,k){
+  const svg=document.createElementNS(NS,'svg'); svg.setAttribute('viewBox','0 0 109 109'); svg.setAttribute('class','frame');
+  gridLines(svg);
+  cur.d.forEach(d=>svg.appendChild(mkPath(d,'q-faint')));      // 全画うすグレー
+  for(let j=0;j<=k;j++) svg.appendChild(mkPath(cur.d[order[j]], j===k?'q-red':'q-ink'));
+  return svg;
+}
+
+/* ---- ルーティング ---- */
+function openKanji(i){
+  curIdx=i; cur=KANJI[curGrade][i]; fillInfo();
+  if(mode==='practice'){ renderChart(); showScreen('screen-practice'); }
+  else { buildTest(); showScreen('screen-test'); }
+}
+
+/* ---- れんしゅう：書き順チャート ---- */
+function renderChart(){
+  const n=cur.d.length, ident=[...Array(n).keys()];
+  const grid=document.getElementById('chart-grid'); grid.innerHTML='';
+  for(let k=0;k<n;k++){
+    const cell=document.createElement('div'); cell.className='chart-cell';
+    const lab=document.createElement('div'); lab.className='cell-label'; lab.textContent=(k+1)+'画目';
+    cell.appendChild(lab); cell.appendChild(frameSVG(ident,k));
+    grid.appendChild(cell);
+  }
+}
+function markPracticed(){ saveProg(cur.c,{practiced:true}); playCorrect(); showScreen('screen-list'); openGrade(curGrade); }
+
+/* ---- ほんばん：静止コマ送り4択 ---- */
 function permutations(arr){
   if(arr.length<=1) return [arr.slice()];
-  const res=[];
-  arr.forEach((v,i)=>{ const rest=arr.slice(0,i).concat(arr.slice(i+1));
-    permutations(rest).forEach(p=>res.push([v].concat(p))); });
-  return res;
+  const res=[]; arr.forEach((v,i)=>{ const rest=arr.slice(0,i).concat(arr.slice(i+1)); permutations(rest).forEach(p=>res.push([v].concat(p))); }); return res;
 }
 function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 function buildOptionOrders(n){
-  const ident=[...Array(n).keys()];
-  const perms=permutations(ident);
+  const ident=[...Array(n).keys()], perms=permutations(ident);
   const wrong=shuffle(perms.filter(p=>p.join()!==ident.join()));
   const want=Math.min(4, perms.length);
-  const opts=[ident].concat(wrong.slice(0,want-1));
-  return shuffle(opts);
+  return shuffle([ident].concat(wrong.slice(0,want-1)));
 }
-function mkPath(d,cls){ const p=document.createElementNS(NS,'path'); p.setAttribute('d',d); p.setAttribute('class',cls); return p; }
-function gridLines(){ return '<line x1="54.5" y1="6" x2="54.5" y2="103" stroke="#efe9f7" stroke-width="1" stroke-dasharray="3"/>'
-  +'<line x1="6" y1="54.5" x2="103" y2="54.5" stroke="#efe9f7" stroke-width="1" stroke-dasharray="3"/>'; }
-
-function openQuiz(i){
-  curIdx=i; cur=KANJI[curGrade][i];
-  document.getElementById('info-k').textContent=cur.c;
-  document.getElementById('info-on').textContent=cur.on.join('・')||'—';
-  document.getElementById('info-kun').textContent=cur.kun.join('・')||'—';
-  document.getElementById('info-mean').textContent=cur.mean;
-  document.getElementById('info-kaku').textContent=cur.d.length+'かく';
-  showScreen('screen-quiz');
-  buildQuiz();
-}
-function buildQuiz(){
-  answered=false; attempts=0;
-  const n=cur.d.length;
-  const orders=buildOptionOrders(n);
-  const identKey=[...Array(n).keys()].join();
+function buildTest(){
+  answered=false;
+  const n=cur.d.length, orders=buildOptionOrders(n), identKey=[...Array(n).keys()].join();
   correctIndex=orders.findIndex(o=>o.join()===identKey);
-  const grid=document.getElementById('quiz-grid'); grid.innerHTML='';
-  grid.style.gridTemplateColumns = orders.length>=3 ? '1fr 1fr' : '1fr';
+  const grid=document.getElementById('test-grid'); grid.innerHTML='';
   options=orders.map((order,idx)=>{
-    const tile=document.createElement('div'); tile.className='quiz-tile';
-    const svg=document.createElementNS(NS,'svg'); svg.setAttribute('viewBox','0 0 109 109'); svg.setAttribute('class','quiz-svg');
-    svg.innerHTML=gridLines();
-    cur.d.forEach(d=>svg.appendChild(mkPath(d,'q-faint')));   // 薄い下書き（全画・両モード共通）
-    const paths=order.map(si=>{ const p=mkPath(cur.d[si],'q-stroke'); svg.appendChild(p); return p; });
-    const nib=document.createElementNS(NS,'circle'); nib.setAttribute('r','4.5'); nib.setAttribute('class','q-nib'); nib.style.opacity=0; svg.appendChild(nib);
-    tile.appendChild(svg);
-    const label=document.createElement('div'); label.className='tile-label'; label.textContent=['①','②','③','④'][idx]||('#'+(idx+1)); tile.appendChild(label);
+    const tile=document.createElement('div'); tile.className='test-tile';
+    const lab=document.createElement('div'); lab.className='tile-label'; lab.textContent=['①','②','③','④'][idx]||('#'+(idx+1));
+    const film=document.createElement('div'); film.className='film';
+    for(let k=0;k<n;k++) film.appendChild(frameSVG(order,k));
+    tile.appendChild(lab); tile.appendChild(film);
     tile.onclick=()=>choose(idx);
     grid.appendChild(tile);
-    const pobjs=paths.map(el=>{ const L=el.getTotalLength(); el.style.strokeDasharray=L; el.style.strokeDashoffset=L; return {el,L}; });
-    return {order,tile,paths:pobjs,nib};
+    return {order,tile};
   });
-  document.getElementById('quiz-note').textContent = mode==='practice'
-    ? 'まよったら アニメを よく見てね' : 'ばんごうは ないよ。よく見て えらぼう！';
-  startQuizAnim();
-}
-function startQuizAnim(){
-  if(quizAnim) cancelAnimationFrame(quizAnim);
-  const n=cur.d.length, totalDraw=n*BEAT, cycle=totalDraw+HOLD_END;
-  let t0=null;
-  function frame(ts){
-    if(t0===null) t0=ts;
-    let t=(ts-t0)%cycle;
-    let completed=Math.min(n, Math.floor(t/BEAT));
-    let prog=(t-completed*BEAT)/BEAT;
-    if(t>=totalDraw){ completed=n; prog=1; }
-    options.forEach(opt=>{
-      opt.paths.forEach((p,pos)=>{
-        if(pos<completed) p.el.style.strokeDashoffset=0;
-        else if(pos===completed) p.el.style.strokeDashoffset=p.L*(1-prog);
-        else p.el.style.strokeDashoffset=p.L;
-      });
-      if(completed<opt.paths.length){
-        const p=opt.paths[completed]; const pt=p.el.getPointAtLength(p.L*prog);
-        opt.nib.setAttribute('cx',pt.x); opt.nib.setAttribute('cy',pt.y); opt.nib.style.opacity=1;
-      } else opt.nib.style.opacity=0;
-    });
-    quizAnim=requestAnimationFrame(frame);
-  }
-  quizAnim=requestAnimationFrame(frame);
 }
 function choose(idx){
-  if(answered && mode==='test') return;
+  if(answered) return; answered=true;
   const ok=(idx===correctIndex);
-  if(mode==='practice'){
-    if(ok){ answered=true; options[idx].tile.classList.add('correct'); playCorrect(); setTimeout(()=>finishQuiz(true),950); }
-    else {
-      const t=options[idx].tile; t.classList.remove('wrong'); void t.offsetWidth; t.classList.add('wrong'); beepWrong();
-      setTimeout(()=>t.classList.remove('wrong'),400);
-      attempts++; if(attempts>=2) options[correctIndex].tile.classList.add('hint');
-    }
-  } else {
-    answered=true;
-    if(ok){ options[idx].tile.classList.add('correct'); playCorrect(); setTimeout(()=>finishQuiz(true),950); }
-    else { options[idx].tile.classList.add('wrong'); options[correctIndex].tile.classList.add('correct'); beepWrong(); setTimeout(()=>finishQuiz(false),1500); }
-  }
+  options[idx].tile.classList.add(ok?'correct':'wrong');
+  if(!ok) options[correctIndex].tile.classList.add('correct');
+  if(ok){ saveProg(cur.c,{clear:true}); playCorrect(); } else beepWrong();
+  setTimeout(()=>showResult(ok), ok?800:1400);
 }
-function finishQuiz(ok){
-  if(quizAnim){ cancelAnimationFrame(quizAnim); quizAnim=null; }
-  if(ok) saveClear(curGrade,cur.c);
-  showResult(ok);
-}
+
+/* ---- 結果 ---- */
 function showResult(ok){
   document.getElementById('r-badge').textContent = ok?'⭕':'✖️';
   document.getElementById('r-stars').textContent = ok?'★★★':'★☆☆';
   document.getElementById('r-title').textContent = ok?'せいかい！':'おしい！';
   document.getElementById('r-sub').textContent = ok
-    ? `「${cur.c}」の かきじゅんを おぼえたね！`
+    ? `「${cur.c}」の かきじゅんは バッチリ！`
     : `「${cur.c}」の ただしい かきじゅんは こちら`;
-  // 正しい書き順を1画ずつ提示
+  const n=cur.d.length, ident=[...Array(n).keys()];
   const ro=document.getElementById('r-order'); ro.innerHTML='';
-  cur.d.forEach((_,k)=>{
+  for(let k=0;k<n;k++){
     const cell=document.createElement('div'); cell.className='ro';
-    const svg=document.createElementNS(NS,'svg'); svg.setAttribute('viewBox','0 0 109 109');
-    cur.d.forEach(d=>svg.appendChild(mkPath(d,'q-faint')));
-    for(let j=0;j<=k;j++) svg.appendChild(mkPath(cur.d[j],'q-stroke'));
-    cell.appendChild(svg);
-    const num=document.createElement('span'); num.textContent=k+1; cell.appendChild(num);
+    cell.appendChild(frameSVG(ident,k));
+    const s=document.createElement('span'); s.textContent=k+1; cell.appendChild(s);
     ro.appendChild(cell);
-  });
-  showScreen('screen-result');
-  particles(); ok?fanfare():beepWrong();
-  speak(ok?'せいかい！':'おしい！');
+  }
+  showScreen('screen-result'); particles(); ok?fanfare():beepWrong(); speak(ok?'せいかい！':'おしい！');
 }
-function nextKanji(){ openQuiz((curIdx+1)%KANJI[curGrade].length); }
+function nextKanji(){ openKanji((curIdx+1)%KANJI[curGrade].length); }
 
 /* ---- 音・音声 ---- */
 let actx=null;
 function ac(){ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==='suspended') actx.resume(); return actx; }
-function tone(freq,start,dur,type='triangle',vol=.3){ const c=ac(),o=c.createOscillator(),g=c.createGain();
-  o.type=type; o.frequency.value=freq; g.gain.setValueAtTime(vol,start); g.gain.exponentialRampToValueAtTime(.001,start+dur);
-  o.connect(g); g.connect(c.destination); o.start(start); o.stop(start+dur+.03); }
+function tone(freq,start,dur,type='triangle',vol=.3){ const c=ac(),o=c.createOscillator(),g=c.createGain(); o.type=type; o.frequency.value=freq; g.gain.setValueAtTime(vol,start); g.gain.exponentialRampToValueAtTime(.001,start+dur); o.connect(g); g.connect(c.destination); o.start(start); o.stop(start+dur+.03); }
 function playCorrect(){ const c=ac(),t=c.currentTime; [[523.25,0],[659.25,.09],[783.99,.18]].forEach(([f,d])=>tone(f,t+d,.32,'triangle',.35)); }
 function beepWrong(){ const c=ac(),t=c.currentTime; tone(196,t,.18,'square',.28); tone(155,t+.12,.2,'square',.26); }
 function fanfare(){ const c=ac(),t=c.currentTime; [[523,0],[659,.1],[784,.2],[1046,.32]].forEach(([f,d])=>tone(f,t+d,.5,'triangle',.36)); }
@@ -446,10 +440,9 @@ function speak(txt){ if(!('speechSynthesis'in window))return; const u=new Speech
 function speakKanji(){ if(!('speechSynthesis'in window)||!cur)return; const u=new SpeechSynthesisUtterance(cur.c+'。'+(cur.kun[0]||cur.on[0]||'')); u.lang='ja-JP'; u.rate=.8; speechSynthesis.speak(u); }
 function particles(){ const wrap=document.getElementById('particles'); wrap.innerHTML='';
   const cols=['#ffd700','#ff6b35','#ff6a88','#4ade80','#f093fb','#4facfe'];
-  for(let i=0;i<24;i++){ const p=document.createElement('div'); p.className='particle';
-    p.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*20}%;background:${cols[i%cols.length]};
-      animation-delay:${Math.random()*.7}s;animation-duration:${1.4+Math.random()}s;
-      width:${6+Math.random()*8}px;height:${6+Math.random()*8}px;`; wrap.appendChild(p); }
+  for(let i=0;i<22;i++){ const p=document.createElement('div'); p.className='particle';
+    p.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*20}%;background:${cols[i%cols.length]};animation-delay:${Math.random()*.7}s;animation-duration:${1.4+Math.random()}s;width:${6+Math.random()*8}px;height:${6+Math.random()*8}px;`;
+    wrap.appendChild(p); }
   setTimeout(()=>wrap.innerHTML='',3000);
 }
 
@@ -458,4 +451,3 @@ buildGrades();
 </script>
 </body>
 </html>
-
