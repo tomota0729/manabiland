@@ -166,6 +166,18 @@
     .card-kakijun .card-icon { background: rgba(255,255,255,0.2); }
     .card-kakijun .card-tag { color: rgba(255,255,255,0.75); }
 
+    /* けいさんフラッシュ */
+    .card-flash {
+      background: linear-gradient(135deg, #36d1dc 0%, #5b86e5 100%);
+    }
+    .card-flash::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.18) 0%, transparent 60%);
+    }
+    .card-flash .card-icon { background: rgba(255,255,255,0.2); }
+    .card-flash .card-tag { color: rgba(255,255,255,0.75); }
+
     /* たいしょうパズル */
     .card-taisho {
       background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
@@ -292,6 +304,19 @@
       <div class="new-badge">NEW</div>
     </a>
 
+    <a class="game-card card-flash" href="flash/index.html">
+      <div class="card-inner">
+        <div class="card-icon">⚡</div>
+        <div class="card-text">
+          <div class="card-tag">MATH GAME</div>
+          <div class="card-title">けいさん<br>フラッシュ</div>
+          <div class="card-desc">たしざんカードを パッパッ！<br>こえで こたえよう</div>
+        </div>
+        <div class="card-arrow">▶</div>
+      </div>
+      <div class="new-badge">NEW</div>
+    </a>
+
     <a class="game-card card-taisho" href="taisho/index.html">
       <div class="card-inner">
         <div class="card-icon">🪞</div>
@@ -308,7 +333,7 @@
   </div>
 
   <div class="footer">
-    <p>🎮 4つのゲームで楽しく学ぼう！</p>
+    <p>🎮 5つのゲームで楽しく学ぼう！</p>
   </div>
 </div>
 

@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#185a9d">
+<title>けいさんフラッシュ</title>
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  :root { --grad:linear-gradient(135deg,#36d1dc 0%,#5b86e5 100%); --blue:#2c6fd6; }
+  html,body { height:100%; overflow:hidden; overscroll-behavior:none; }
+  body {
+    font-family:'Hiragino Maru Gothic Pro','BIZ UDPGothic',Meiryo,sans-serif;
+    background:var(--grad);
+    display:flex; flex-direction:column; align-items:center;
+    padding:env(safe-area-inset-top,12px) env(safe-area-inset-right,16px) env(safe-area-inset-bottom,12px) env(safe-area-inset-left,16px);
+    min-height:100vh; min-height:-webkit-fill-available;
+  }
+  .menu-back { position:fixed; top:env(safe-area-inset-top,10px); left:12px; z-index:999;
+    background:rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.35); color:#fff;
+    font-size:13px; font-weight:700; padding:6px 12px; border-radius:20px; text-decoration:none;
+    backdrop-filter:blur(8px); display:flex; align-items:center; gap:4px; }
+  .top-btns { position:fixed; top:env(safe-area-inset-top,10px); right:12px; z-index:999; display:flex; gap:8px; }
+  .icon-btn { width:40px; height:40px; background:rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.35);
+    border-radius:50%; font-size:19px; cursor:pointer; display:flex; align-items:center; justify-content:center;
+    backdrop-filter:blur(8px); touch-action:manipulation; color:#fff; }
+  .icon-btn.off { opacity:.5; }
+
+  .screen { display:none; width:100%; max-width:520px; flex:1; flex-direction:column; align-items:center; }
+  .screen.active { display:flex; }
+  .card { background:#fff; border-radius:clamp(20px,5vw,28px); box-shadow:0 16px 48px rgba(0,0,0,.22); width:100%; }
+
+  /* ── トップ ── */
+  #screen-top { justify-content:flex-start; }
+  .top-scroll { width:100%; overflow-y:auto; -webkit-overflow-scrolling:touch; flex:1; padding:16px 0; }
+  .title-card { padding:clamp(20px,5vw,34px) clamp(16px,5vw,30px); text-align:center; }
+  .title-emoji { font-size:clamp(46px,12vw,68px); margin-bottom:4px; animation:bounce 1.5s infinite; }
+  @keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+  .title-text { font-size:clamp(24px,7.5vw,36px); font-weight:bold; color:var(--blue); }
+  .title-sub { font-size:clamp(12px,3.5vw,15px); color:#888; margin-bottom:clamp(16px,4vw,26px); }
+  .section-label { font-size:clamp(14px,3.8vw,17px); font-weight:bold; color:#555; margin-bottom:10px; }
+  .level-btns { display:flex; flex-direction:column; gap:10px; margin-bottom:clamp(16px,4vw,24px); }
+  .level-btn { padding:clamp(12px,3.2vw,16px); border-radius:clamp(12px,4vw,18px); border:3px solid #ddd;
+    background:#f5f5f5; cursor:pointer; transition:all .18s; text-align:left; display:flex; align-items:center; gap:12px; }
+  .level-btn .ln { font-size:clamp(22px,6vw,28px); }
+  .level-btn .lt { font-weight:bold; color:#555; font-size:clamp(15px,4vw,18px); }
+  .level-btn .ld { font-size:clamp(11px,3vw,13px); color:#999; margin-top:2px; }
+  .level-btn.selected { border-color:var(--blue); background:#eaf1ff; }
+  .level-btn.selected .lt { color:var(--blue); }
+  .level-btn:active { transform:scale(.98); }
+  .count-btns { display:flex; gap:10px; justify-content:center; margin-bottom:clamp(18px,5vw,26px); }
+  .count-btn { flex:1; padding:clamp(12px,3vw,16px); border-radius:clamp(12px,4vw,18px); border:3px solid #ddd;
+    background:#f5f5f5; font-size:clamp(16px,4.5vw,20px); font-weight:bold; color:#555; cursor:pointer; transition:all .18s; }
+  .count-btn.selected { border-color:#e04fc0; background:#e04fc0; color:#fff; }
+  .count-btn:active { transform:scale(.96); }
+  .start-btn { width:100%; padding:clamp(14px,4vw,20px); border-radius:clamp(14px,4vw,22px); border:none;
+    background:linear-gradient(135deg,#36d1dc,#5b86e5); color:#fff; font-size:clamp(18px,5vw,24px); font-weight:bold;
+    cursor:pointer; transition:all .2s; box-shadow:0 6px 20px rgba(43,111,214,.4); touch-action:manipulation; }
+  .start-btn:active { transform:scale(.97); }
+  .start-btn:disabled { background:#ccc; box-shadow:none; opacity:.6; }
+
+  /* ── フラッシュカード ── */
+  #screen-flash { justify-content:flex-start; padding-top:calc(env(safe-area-inset-top,0px) + 50px); }
+  .flash-header { display:flex; justify-content:space-between; align-items:center; width:100%; margin-bottom:10px; padding:0 4px; }
+  .progress-info { color:#fff; font-size:clamp(14px,4vw,17px); font-weight:bold; }
+  .redo-badge { background:#ffcf33; color:#7a5a00; padding:5px 12px; border-radius:20px; font-size:clamp(12px,3.4vw,15px); font-weight:800; display:none; }
+  #screen-flash.redo .redo-badge { display:inline-block; }
+  .flash-card { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:clamp(20px,6vw,40px) 16px; margin-bottom:14px; min-height:44vh; }
+  .problem { font-size:clamp(60px,20vw,128px); font-weight:900; color:#222; letter-spacing:2px; line-height:1;
+    display:flex; align-items:center; gap:.12em; }
+  .problem.pop { animation:pop .22s ease; }
+  @keyframes pop { 0%{transform:scale(.7); opacity:0} 100%{transform:scale(1); opacity:1} }
+  .problem .op { color:#5b86e5; }
+  .judge-row { display:flex; gap:14px; width:100%; margin-bottom:6px; }
+  .judge-btn { flex:1; height:clamp(88px,26vw,120px); border-radius:clamp(18px,5vw,26px); border:none; cursor:pointer;
+    font-size:clamp(44px,13vw,64px); font-weight:900; color:#fff; box-shadow:0 8px 22px rgba(0,0,0,.22);
+    touch-action:manipulation; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; }
+  .judge-btn .jl { font-size:clamp(13px,3.5vw,16px); font-weight:800; }
+  .judge-btn:active { transform:scale(.95); }
+  .judge-btn.ok { background:linear-gradient(135deg,#43e97b,#38c96a); }
+  .judge-btn.ng { background:linear-gradient(135deg,#ff6a88,#f5576c); }
+  .flash-hint { color:rgba(255,255,255,.85); font-size:clamp(11px,3vw,13px); text-align:center; margin-top:2px; }
+
+  /* ── まちがいなおし移行 ── */
+  #screen-redo { justify-content:center; }
+  .redo-card { padding:clamp(26px,7vw,44px) clamp(18px,5vw,30px); text-align:center; }
+  .redo-emoji { font-size:clamp(50px,14vw,74px); margin-bottom:8px; }
+  .redo-title { font-size:clamp(22px,6.5vw,30px); font-weight:bold; color:var(--blue); margin-bottom:6px; }
+  .redo-sub { font-size:clamp(13px,3.6vw,16px); color:#777; margin-bottom:22px; }
+  .redo-sub b { color:#f5576c; font-size:1.3em; }
+
+  /* ── おしまい ── */
+  #screen-done { justify-content:center; }
+  .done-card { padding:clamp(26px,7vw,44px) clamp(18px,5vw,30px); text-align:center; }
+  .done-emoji { font-size:clamp(56px,15vw,80px); margin-bottom:6px; }
+  .done-title { font-size:clamp(24px,7vw,34px); font-weight:bold; color:var(--blue); margin-bottom:4px; }
+  .done-sub { font-size:clamp(13px,3.5vw,16px); color:#888; margin-bottom:20px; }
+  .done-stats { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:22px; }
+  .stat-box { background:#f5f5f5; border-radius:clamp(10px,3vw,16px); padding:clamp(12px,3vw,16px) 6px; }
+  .stat-box .sv { font-size:clamp(22px,6vw,30px); font-weight:bold; color:#333; }
+  .stat-box .sl { font-size:clamp(10px,2.6vw,12px); color:#888; margin-top:3px; }
+
+  .big-cta { width:100%; padding:clamp(14px,4vw,18px); border-radius:clamp(14px,4vw,22px); border:none;
+    background:linear-gradient(135deg,#36d1dc,#5b86e5); color:#fff; font-size:clamp(17px,4.8vw,21px); font-weight:bold;
+    cursor:pointer; box-shadow:0 6px 20px rgba(43,111,214,.4); touch-action:manipulation; margin-bottom:10px; }
+  .big-cta:active { transform:scale(.97); }
+  .sub-cta { width:100%; padding:clamp(12px,3.5vw,16px); border-radius:clamp(14px,4vw,22px); border:3px solid #ddd;
+    background:#fff; color:#555; font-size:clamp(14px,4vw,17px); font-weight:bold; cursor:pointer; touch-action:manipulation; }
+  .sub-cta:active { border-color:var(--blue); color:var(--blue); }
+
+  .confetti-wrap { position:fixed; inset:0; pointer-events:none; z-index:999; overflow:hidden; }
+  .confetti-piece { position:absolute; border-radius:2px; animation:fall linear forwards; }
+  @keyframes fall { 0%{transform:translateY(-20px) rotate(0); opacity:1} 100%{transform:translateY(110vh) rotate(720deg); opacity:0} }
+  ::-webkit-scrollbar { display:none; }
+</style>
+</head>
+<body>
+<a class="menu-back" href="../index.html">← メニュー</a>
+<div class="top-btns">
+  <button class="icon-btn off" id="voice-btn" onclick="toggleVoice()" title="よみあげ">🔈</button>
+  <button class="icon-btn" id="mute-btn" onclick="toggleMute()">🔊</button>
+</div>
+
+<!-- トップ -->
+<div id="screen-top" class="screen active">
+  <div class="top-scroll">
+    <div class="card title-card">
+      <div class="title-emoji">⚡</div>
+      <div class="title-text">けいさんフラッシュ</div>
+      <div class="title-sub">こえで こたえよう！ おうちのひとが ⭕❌を おしてね</div>
+
+      <div class="section-label">🔢 レベルを えらぶ</div>
+      <div class="level-btns">
+        <button class="level-btn" data-level="1" onclick="selectLevel(1)">
+          <span class="ln">🌱</span>
+          <span><div class="lt">レベル1・くり上がりなし</div><div class="ld">こたえが 10までの たしざん</div></span>
+        </button>
+        <button class="level-btn" data-level="2" onclick="selectLevel(2)">
+          <span class="ln">🔥</span>
+          <span><div class="lt">レベル2・1〜9 どうし</div><div class="ld">こたえ 最大18（くり上がりあり）</div></span>
+        </button>
+        <button class="level-btn" data-level="3" onclick="selectLevel(3)">
+          <span class="ln">🚀</span>
+          <span><div class="lt">レベル3・大きい数</div><div class="ld">1〜20 の たしざん</div></span>
+        </button>
+      </div>
+
+      <div class="section-label">📋 もんだいの かず</div>
+      <div class="count-btns">
+        <button class="count-btn selected" data-count="10" onclick="selectCount(10)">10もん</button>
+        <button class="count-btn" data-count="20" onclick="selectCount(20)">20もん</button>
+      </div>
+
+      <button class="start-btn" id="start-btn" onclick="startGame()" disabled>スタート！ 🚀</button>
+    </div>
+  </div>
+</div>
+
+<!-- フラッシュカード -->
+<div id="screen-flash" class="screen">
+  <div class="flash-header">
+    <div class="progress-info" id="progress-info">もんだい 1 / 10</div>
+    <div class="redo-badge">🔁 まちがいなおし</div>
+  </div>
+  <div class="card flash-card">
+    <div class="problem" id="problem"><span>6</span><span class="op">＋</span><span>9</span></div>
+  </div>
+  <div class="judge-row">
+    <button class="judge-btn ng" onclick="mark(false)">❌<span class="jl">まちがい</span></button>
+    <button class="judge-btn ok" onclick="mark(true)">⭕<span class="jl">せいかい</span></button>
+  </div>
+  <div class="flash-hint">おうちのひと：あっていたら ⭕、まちがえたら ❌（パソコンは →/← キー）</div>
+</div>
+
+<!-- まちがいなおし移行 -->
+<div id="screen-redo" class="screen">
+  <div class="card redo-card">
+    <div class="redo-emoji">🔁</div>
+    <div class="redo-title">まちがいなおし</div>
+    <div class="redo-sub">まちがえた <b id="redo-count">0</b> もんを もういちど！</div>
+    <button class="big-cta" onclick="beginRedo()">はじめる ▶</button>
+  </div>
+</div>
+
+<!-- おしまい -->
+<div id="screen-done" class="screen">
+  <div class="card done-card">
+    <div class="done-emoji" id="done-emoji">🎉</div>
+    <div class="done-title">ぜんぶ ⭕ に なったね！</div>
+    <div class="done-sub">よく がんばりました！</div>
+    <div class="done-stats">
+      <div class="stat-box"><div class="sv" id="stat-total">10</div><div class="sl">もんだい</div></div>
+      <div class="stat-box"><div class="sv" id="stat-first">10</div><div class="sl">1回目で ⭕</div></div>
+      <div class="stat-box"><div class="sv" id="stat-redo">0</div><div class="sl">なおした かず</div></div>
+    </div>
+    <button class="big-cta" onclick="restart()">もういちど 🔄</button>
+    <button class="sub-cta" onclick="goTop()">レベルを かえる</button>
+  </div>
+</div>
+
+<div class="confetti-wrap" id="confetti-wrap"></div>
+
+<script>
+// ── Audio Engine（sansuu より流用） ──
+const AudioEngine = (() => {
+  let ctx=null, master=null, muted=false;
+  function init(){ if(!ctx){ ctx=new (window.AudioContext||window.webkitAudioContext)(); master=ctx.createGain(); master.connect(ctx.destination); } if(ctx.state==='suspended') ctx.resume(); return ctx; }
+  function note(freq,start,dur,type='triangle',vol=.3){ const c=init(),o=c.createOscillator(),g=c.createGain(); o.type=type; o.frequency.value=freq; g.gain.setValueAtTime(vol,start); g.gain.exponentialRampToValueAtTime(.001,start+dur); o.connect(g); g.connect(master); o.start(start); o.stop(start+dur+.05); }
+  return {
+    playCorrect(){ const c=init(),t=c.currentTime; [[523.25,0],[659.25,.08],[783.99,.16]].forEach(([f,d])=>note(f,t+d,.3,'triangle',.35)); },
+    playWrong(){ const c=init(),t=c.currentTime; note(311.13,t,.16,'triangle',.24); note(233.08,t+.14,.24,'triangle',.2); },
+    playFanfare(){ const c=init(),t=c.currentTime; [[523.25,0],[659.25,.12],[783.99,.24],[1046.5,.38],[1318.5,.54]].forEach(([f,d])=>note(f,t+d,.55,'triangle',.42)); },
+    toggleMute(){ muted=!muted; if(master) master.gain.value=muted?0:1; return muted; }
+  };
+})();
+function toggleMute(){ const m=AudioEngine.toggleMute(); document.getElementById('mute-btn').textContent=m?'🔇':'🔊'; }
+
+let readAloud=false;
+function toggleVoice(){ readAloud=!readAloud; const b=document.getElementById('voice-btn'); b.textContent=readAloud?'🔊':'🔈'; b.classList.toggle('off',!readAloud); if(readAloud) speakProblem(); }
+
+// ── 状態 ──
+let level=null, count=10;
+let deck=[], idx=0, wrongs=[], round=1, firstOK=0, total=0;
+
+function selectLevel(l){ level=l; document.querySelectorAll('.level-btn').forEach(b=>b.classList.toggle('selected', +b.dataset.level===l)); updateStart(); }
+function selectCount(c){ count=c; document.querySelectorAll('.count-btn').forEach(b=>b.classList.toggle('selected', +b.dataset.count===c)); }
+function updateStart(){ document.getElementById('start-btn').disabled = !level; }
+
+function rnd(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
+function genProblem(){
+  let a,b;
+  if(level===1){ a=rnd(1,9); const bmax=10-a; b=rnd(1,Math.max(1,bmax)); }
+  else if(level===2){ a=rnd(1,9); b=rnd(1,9); }
+  else { a=rnd(1,20); b=rnd(1,20); }
+  return { a, b, text:`${a} ＋ ${b}`, answer:a+b };
+}
+
+function startGame(){
+  if(!level) return;
+  total=count; firstOK=0; round=1;
+  deck=Array.from({length:count}, genProblem);
+  startRound(deck, false);
+}
+function startRound(arr, isRedo){
+  deck=arr; idx=0; wrongs=[];
+  document.getElementById('screen-flash').classList.toggle('redo', isRedo);
+  showScreen('flash');
+  showCard();
+}
+function showCard(){
+  if(idx>=deck.length){ endRound(); return; }
+  const p=deck[idx];
+  document.getElementById('progress-info').textContent=`もんだい ${idx+1} / ${deck.length}`;
+  const el=document.getElementById('problem');
+  el.innerHTML=`<span>${p.a}</span><span class="op">＋</span><span>${p.b}</span>`;
+  el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+  if(readAloud) speakProblem();
+}
+function speakProblem(){
+  if(!('speechSynthesis'in window) || idx>=deck.length) return;
+  const p=deck[idx]; const u=new SpeechSynthesisUtterance(`${p.a} たす ${p.b}`);
+  u.lang='ja-JP'; u.rate=.9; speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+function mark(ok){
+  if(!document.getElementById('screen-flash').classList.contains('active')) return;
+  if(idx>=deck.length) return;
+  if(round===1 && ok) firstOK++;
+  if(!ok) wrongs.push(deck[idx]);
+  ok?AudioEngine.playCorrect():AudioEngine.playWrong();
+  idx++;
+  setTimeout(showCard, 140);
+}
+function endRound(){
+  if(wrongs.length>0){
+    round++;
+    document.getElementById('redo-count').textContent=wrongs.length;
+    showScreen('redo');
+  } else {
+    finish();
+  }
+}
+function beginRedo(){ startRound(wrongs.slice(), true); }
+
+function finish(){
+  document.getElementById('stat-total').textContent=total;
+  document.getElementById('stat-first').textContent=firstOK;
+  document.getElementById('stat-redo').textContent=total-firstOK;
+  const perfect = firstOK===total;
+  document.getElementById('done-emoji').textContent=perfect?'🏆':'🎉';
+  showScreen('done');
+  launchConfetti(perfect?38:16);
+  AudioEngine.playFanfare();
+}
+function restart(){ startGame(); }
+function goTop(){ showScreen('top'); }
+
+function showScreen(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+}
+function launchConfetti(n){
+  const wrap=document.getElementById('confetti-wrap');
+  const cols=['#f5576c','#f093fb','#56ccf2','#ffe74c','#43e97b','#e04fc0','#5b86e5','#ff9a00'];
+  for(let i=0;i<n;i++){ const p=document.createElement('div'); p.className='confetti-piece';
+    p.style.cssText=`left:${Math.random()*100}%;background:${cols[i%cols.length]};animation-duration:${1.2+Math.random()*2}s;animation-delay:${Math.random()*.5}s;width:${8+Math.random()*9}px;height:${8+Math.random()*9}px;`;
+    wrap.appendChild(p); setTimeout(()=>p.remove(),3600); }
+}
+
+// PC キー操作
+document.addEventListener('keydown', e=>{
+  if(!document.getElementById('screen-flash').classList.contains('active')) return;
+  if(e.key==='ArrowRight'||e.key==='Enter'||e.key==='o'||e.key==='O'){ mark(true); }
+  else if(e.key==='ArrowLeft'||e.key==='Backspace'||e.key==='x'||e.key==='X'){ e.preventDefault(); mark(false); }
+});
+document.body.addEventListener('touchmove', e=>e.preventDefault(), {passive:false});
+</script>
+</body>
+</html>
